@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="tr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Velaris Yapı | Global Mimari & Tasarım</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#047857', // Zümrüt Yeşili
+                        primaryDark: '#064e3b',
+                        accent: '#b45309', // Bakır
+                        accentLight: '#d97706',
+                        dark: '#0f172a',
+                        light: '#ecfdf5',
+                    },
+                    fontFamily: {
+                        heading: ['Space Grotesk', 'sans-serif'],
+                        body: ['Manrope', 'sans-serif'],
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        .pattern-bg {
+            background-color: #ecfdf5;
+            background-image: radial-gradient(#047857 0.5px, transparent 0.5px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-700 font-body antialiased overflow-x-hidden">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICONS (DAHA NET VE ANLAŞILIR YENİ SET) ---
+        const Icons = {
+            Menu: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            X: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>,
+            ArrowRight: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>,
+            Check: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+            
+            // LOGO
+            Logo: () => (
+                <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M24 44L4 14H16L24 26L32 14H44L24 44Z" fill="#047857"/>
+                    <path d="M24 34L14 19H20L24 25L28 19H34L24 34Z" fill="#b45309"/>
+                    <path d="M24 4L12 14H36L24 4Z" fill="#047857" fillOpacity="0.2"/>
+                </svg>
+            ),
+
+            // --- HİZMET İKONLARI (GÜNCELLENDİ: NET VE SOMUT) ---
+            
+            // Hero Bölümü: Klasik Bina İkonu
+            Architecture: () => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>
+                    <path d="M9 22v-4h6v4"/>
+                    <path d="M8 6h.01"/>
+                    <path d="M16 6h.01"/>
+                    <path d="M8 10h.01"/>
+                    <path d="M16 10h.01"/>
+                    <path d="M8 14h.01"/>
+                    <path d="M16 14h.01"/>
+                </svg>
+            ),
+            
+            // İç Mimari: Cetvel ve Kalem (Proje/Planlama)
+            InteriorDesign: () => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/>
+                    <path d="m14.5 12.5 2-2"/>
+                    <path d="m11.5 9.5 2-2"/>
+                    <path d="m8.5 6.5 2-2"/>
+                    <path d="m17.5 15.5 2-2"/>
+                    <path d="M12 21l9-9"/>
+                </svg>
+            ),
+            
+            // Tadilat: Anahtar Deliği Olan Ev (Anahtar Teslim Vurgusu)
+            Renovation: () => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 21h18"/>
+                    <path d="M5 21V7l8-4 8 4v14"/>
+                    <circle cx="12" cy="13" r="2"/>
+                    <path d="M12 15v3"/>
+                </svg>
+            ),
+
+            // Boya: Rulo Fırça (Boya Uygulama)
+            Painting: () => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <rect width="16" height="6" x="2" y="2" rx="2"/>
+                    <path d="M10 8v2a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3"/>
+                    <path d="M20 12v10"/>
+                    <path d="M2 13s2 1 5 1 5-1 8-1 5 1 7 1"/>
+                </svg>
+            ),
+
+            // Mobilya: Koltuk (Net Mobilya Simgesi)
+            FurnitureNew: () => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/>
+                    <path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H7v-2a2 2 0 0 0-4 0Z"/>
+                    <path d="M5 18v2"/>
+                    <path d="M19 18v2"/>
+                </svg>
+            ),
+
+            // --- SÜREÇ İKONLARI ---
+            
+            // Keşif: Konum ve Büyüteç
+            ClipboardSearch: () => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                    <circle cx="12" cy="10" r="3"/>
+                    <line x1="12" y1="22" x2="12" y2="22"/>
+                </svg>
+            ),
+            
+            // Planlama: Rulo Proje Kağıdı
+            FileText: () => (
+                 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+            ),
+            
+            // Uygulama: Çekiç ve İngiliz Anahtarı
+            Construction: () => (
+                 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                </svg>
+            ),
+            
+            // Teslimat: Anahtar
+            Key: () => (
+                 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="7.5" cy="15.5" r="5.5"/>
+                    <path d="m21 2-9.6 9.6"/>
+                    <path d="m15.5 7.5 3 3L22 7l-3-3"/>
+                </svg>
+            ),
+            
+            Phone: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>,
+        };
+
+        const RevealOnScroll = ({ children, className = "" }) => {
+            const [isVisible, setIsVisible] = useState(false);
+            const ref = useRef(null);
+
+            useEffect(() => {
+                const observer = new IntersectionObserver(([entry]) => {
+                    if (entry.isIntersecting) {
+                        setIsVisible(true);
+                        observer.unobserve(entry.target);
+                    }
+                }, { threshold: 0.1 });
+                if (ref.current) observer.observe(ref.current);
+                return () => { if (ref.current) observer.unobserve(ref.current); };
+            }, []);
+
+            return (
+                <div ref={ref} className={`${className} transition-all duration-1000 transform ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+                    {children}
+                </div>
+            );
+        };
+
+        // --- COMPONENTS ---
+
+        const Navbar = () => {
+            const [isOpen, setIsOpen] = useState(false);
+            const [scrolled, setScrolled] = useState(false);
+
+            useEffect(() => {
+                const handleScroll = () => setScrolled(window.scrollY > 20);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            const navLinks = [
+                { name: 'Hizmetler', id: 'hizmetler' },
+                { name: 'Süreç', id: 'surec' },
+                { name: 'Portfolyo', id: 'portfolyo' },
+                { name: 'İletişim', id: 'iletisim' }
+            ];
+
+            return (
+                <nav className={`fixed w-full z-50 transition-all duration-500 ${scrolled ? 'glass-panel shadow-sm py-3' : 'bg-transparent py-6'}`}>
+                    <div className="container mx-auto px-6 flex justify-between items-center">
+                        <a href="#" className="flex items-center gap-3 group">
+                            <div className="group-hover:scale-110 transition-transform duration-500">
+                                <Icons.Logo />
+                            </div>
+                            <div className="flex flex-col">
+                                <span className="font-heading font-bold text-2xl text-dark tracking-tight leading-none">VELARİS</span>
+                                <span className="text-[10px] tracking-[0.3em] text-primary font-bold uppercase">Yapı & Dizayn</span>
+                            </div>
+                        </a>
+
+                        <div className="hidden md:flex items-center gap-8">
+                            {navLinks.map((item) => (
+                                <a key={item.name} href={`#${item.id}`} className="text-sm font-semibold text-slate-600 hover:text-primary transition-colors uppercase tracking-wide relative group">
+                                    {item.name}
+                                    <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-accent transition-all duration-300 group-hover:w-full"></span>
+                                </a>
+                            ))}
+                            <a href="#iletisim" className="bg-primary hover:bg-primaryDark text-white px-6 py-2.5 rounded-br-2xl rounded-tl-2xl font-bold text-sm shadow-lg hover:shadow-primary/30 transition-all transform hover:-translate-y-1">
+                                Keşif İste
+                            </a>
+                        </div>
+
+                        <button onClick={() => setIsOpen(!isOpen)} className="md:hidden text-dark">
+                            {isOpen ? <Icons.X /> : <Icons.Menu />}
+                        </button>
+                    </div>
+
+                    {isOpen && (
+                        <div className="md:hidden glass-panel border-t border-gray-200 p-4 absolute w-full animate-fade-in-up">
+                            <div className="flex flex-col gap-4">
+                                {navLinks.map((item) => (
+                                    <a key={item.name} href={`#${item.id}`} onClick={() => setIsOpen(false)} className="text-dark font-bold">
+                                        {item.name}
+                                    </a>
+                                ))}
+                                <a href="#iletisim" onClick={() => setIsOpen(false)} className="bg-accent text-white text-center py-2 rounded-lg font-bold">Bizi Arayın</a>
+                            </div>
+                        </div>
+                    )}
+                </nav>
+            );
+        };
+
+        const Hero = () => {
+            return (
+                <section className="relative min-h-screen pt-32 pb-20 overflow-hidden pattern-bg flex items-center">
+                    <div className="container mx-auto px-6 flex flex-col md:flex-row items-center gap-16 relative z-10">
+                        
+                        <div className="md:w-1/2">
+                            <RevealOnScroll>
+                                <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-full border border-primary/20 shadow-sm mb-6">
+                                    <span className="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
+                                    <span className="text-xs font-bold text-primary uppercase tracking-wider">Uluslararası Standartlar</span>
+                                </div>
+                                <h1 className="font-heading text-5xl md:text-7xl font-bold text-dark mb-6 leading-tight">
+                                    Yaşam Alanınızı <br/>
+                                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-emerald-400">Yeniden Keşfedin</span>
+                                </h1>
+                                <p className="text-slate-600 text-lg mb-10 leading-relaxed max-w-lg">
+                                    Velaris, modern mimari anlayışını kusursuz işçilikle birleştiriyor. Sınırları aşan tasarımlarımızla evinizi bir sanat eserine dönüştürüyoruz.
+                                </p>
+                                <div className="flex flex-col sm:flex-row gap-4">
+                                    <a href="#iletisim" className="bg-dark text-white px-8 py-4 rounded-full font-bold hover:bg-accent transition-colors shadow-xl flex items-center justify-center gap-2 group">
+                                        Ücretsiz Keşif İste
+                                        <span className="group-hover:translate-x-1 transition-transform"><Icons.ArrowRight /></span>
+                                    </a>
+                                    <a href="#portfolyo" className="bg-white border border-gray-200 text-dark px-8 py-4 rounded-full font-bold hover:border-primary hover:text-primary transition-colors flex items-center justify-center">
+                                        Projelerimizi Görün
+                                    </a>
+                                </div>
+                            </RevealOnScroll>
+                        </div>
+
+                        <div className="md:w-1/2 relative">
+                            {/* Abstract Shapes */}
+                            <div className="absolute top-0 right-0 w-72 h-72 bg-emerald-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse-slow"></div>
+                            <div className="absolute bottom-0 left-10 w-72 h-72 bg-orange-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse-slow" style={{animationDelay: '2s'}}></div>
+                            
+                            <div className="relative z-10 animate-float">
+                                <div className="relative rounded-[2.5rem] overflow-hidden shadow-2xl border-8 border-white">
+                                    <img src="https://images.unsplash.com/photo-1600210492493-0946911123ea?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Modern Interior" className="w-full h-auto object-cover" />
+                                    
+                                    {/* Floating Card Badge */}
+                                    <div className="absolute bottom-6 left-6 bg-white/90 backdrop-blur p-4 rounded-2xl shadow-lg border border-white/50 max-w-xs">
+                                        <div className="flex items-center gap-3 mb-2">
+                                            <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-primary">
+                                                <Icons.Architecture />
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-gray-500 font-bold uppercase">Proje Tipi</p>
+                                                <p className="font-bold text-dark">Modern Villa Renovasyonu</p>
+                                            </div>
+                                        </div>
+                                        <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
+                                            <div className="bg-primary h-full w-full"></div>
+                                        </div>
+                                        <p className="text-[10px] text-right mt-1 font-bold text-primary">%100 Tamamlandı</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Services = () => {
+            const services = [
+                { title: "İç Mimari & Dekorasyon", desc: "Mekan analizi ve 3D görselleştirme ile size özel alanlar.", icon: <Icons.InteriorDesign /> },
+                { title: "Anahtar Teslim Tadilat", desc: "Kırım, döküm, tesisat ve montaj dahil komple çözümler.", icon: <Icons.Renovation /> },
+                { title: "Boya & Duvar Kağıdı", desc: "Premium boya uygulamaları ve ithal duvar kağıtları.", icon: <Icons.Painting /> },
+                { title: "Özel Mobilya", desc: "Mutfağınıza ve banyonuza tam uyan milimetrik üretim.", icon: <Icons.FurnitureNew /> },
+            ];
+
+            return (
+                <section id="hizmetler" className="py-24 bg-slate-50">
+                    <div className="container mx-auto px-6">
+                        <div className="flex flex-col md:flex-row justify-between items-end mb-16">
+                            <div>
+                                <span className="text-primary font-bold tracking-widest uppercase text-sm">HİZMETLERİMİZ</span>
+                                <h2 className="font-heading text-4xl font-bold text-dark mt-2">Uzmanlık Alanlarımız</h2>
+                            </div>
+                            <p className="md:w-1/3 text-gray-500 mt-4 md:mt-0">
+                                Projeleriniz nerede olursa olsun, her detayı incelikle düşünülmüş, fonksiyonel ve estetik yaşam alanları üretiyoruz.
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            {services.map((s, i) => (
+                                <RevealOnScroll key={i} className="h-full">
+                                    <div className="bg-white p-8 rounded-3xl hover:shadow-xl hover:-translate-y-2 transition-all duration-300 group border border-gray-100 h-full flex flex-col">
+                                        <div className="w-14 h-14 bg-emerald-50 text-primary rounded-2xl flex items-center justify-center mb-6 group-hover:bg-primary group-hover:text-white transition-colors duration-300">
+                                            {s.icon}
+                                        </div>
+                                        <h3 className="font-heading text-xl font-bold text-dark mb-3">{s.title}</h3>
+                                        <p className="text-gray-500 text-sm leading-relaxed mb-6 flex-grow">{s.desc}</p>
+                                        <a href="#iletisim" className="inline-flex items-center gap-2 text-sm font-bold text-primary group-hover:gap-3 transition-all">
+                                            Bilgi Al <Icons.ArrowRight />
+                                        </a>
+                                    </div>
+                                </RevealOnScroll>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Process = () => {
+            const steps = [
+                { icon: <Icons.ClipboardSearch />, title: "Keşif ve Dinleme", desc: "Adresinize gelip sizi dinliyor, mekânı inceliyor ve ihtiyaçlarınızı belirliyoruz." },
+                { icon: <Icons.FileText />, title: "Planlama ve Teklif", desc: "Bütçenize en uygun malzeme ve işçilik detaylarını içeren şeffaf bir teklif sunuyoruz." },
+                { icon: <Icons.Construction />, title: "Uygulama", desc: "Onayınızla birlikte, uzman ekibimiz belirtilen takvime sadık kalarak çalışmalara başlar." },
+                { icon: <Icons.Key />, title: "Teslimat", desc: "Son kontroller yapılır, temizlik sağlanır ve yeni yaşam alanınızın anahtarı size teslim edilir." },
+            ];
+
+            return (
+                <section id="surec" className="py-24 bg-white relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-1/2 h-full bg-slate-50 rounded-l-[4rem] -z-10 hidden md:block"></div>
+                    
+                    <div className="container mx-auto px-6">
+                        <div className="mb-16 md:w-1/2">
+                            <span className="text-accent font-bold tracking-widest uppercase text-sm">İŞ AKIŞI</span>
+                            <h2 className="font-heading text-4xl font-bold text-dark mt-2">Adım Adım Yenilenme</h2>
+                            <p className="text-gray-500 mt-4">Karmaşık tadilat süreçlerini sizin için basit, anlaşılır ve güvenilir hale getiriyoruz.</p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                            {steps.map((step, i) => (
+                                <RevealOnScroll key={i} className="relative group">
+                                    <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all h-full">
+                                        <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary mb-6 group-hover:scale-110 transition-transform duration-300">
+                                            {step.icon}
+                                        </div>
+                                        <h3 className="font-bold text-lg text-dark mb-2">{step.title}</h3>
+                                        <p className="text-sm text-gray-500 leading-relaxed">{step.desc}</p>
+                                    </div>
+                                </RevealOnScroll>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Portfolio = () => {
+            return (
+                <section id="portfolyo" className="py-24 bg-slate-50">
+                    <div className="container mx-auto px-6">
+                        <div className="text-center mb-16">
+                            <h2 className="font-heading text-4xl font-bold text-dark">Son Dokunuşlar</h2>
+                            <p className="text-gray-500 mt-2">Hayat verdiğimiz seçkin projelerden örnekler.</p>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <RevealOnScroll>
+                                <div className="group relative overflow-hidden rounded-[2rem] h-[400px] shadow-lg">
+                                    <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Luxury Living Room" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-dark/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-8">
+                                        <span className="text-accentLight font-bold uppercase text-xs tracking-wider">Özel Proje</span>
+                                        <h3 className="text-white font-heading text-2xl">Modern Villa Salonu</h3>
+                                    </div>
+                                </div>
+                            </RevealOnScroll>
+                            <RevealOnScroll>
+                                <div className="group relative overflow-hidden rounded-[2rem] h-[400px] shadow-lg">
+                                    <img src="https://images.unsplash.com/photo-1556911220-e15b29be8c8f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Modern Kitchen" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-dark/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-8">
+                                        <span className="text-accentLight font-bold uppercase text-xs tracking-wider">Rezidans</span>
+                                        <h3 className="text-white font-heading text-2xl">Country Stil Mutfak</h3>
+                                    </div>
+                                </div>
+                            </RevealOnScroll>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Contact = () => {
+            return (
+                <section id="iletisim" className="py-24 bg-white">
+                    <div className="container mx-auto px-6 max-w-5xl">
+                        <div className="bg-dark rounded-[3rem] shadow-2xl overflow-hidden flex flex-col md:flex-row">
+                            <div className="md:w-5/12 bg-primary p-12 text-white relative">
+                                <div className="absolute top-0 left-0 w-full h-full opacity-10 pattern-bg"></div>
+                                <div className="relative z-10">
+                                    <h3 className="font-heading text-3xl font-bold mb-6">Projeleriniz İçin Buradayız</h3>
+                                    <p className="text-emerald-100 mb-8 leading-relaxed">
+                                        Konumunuz ne olursa olsun, uzman ekibimizle iletişime geçin. Hayalinizdeki yaşam alanını birlikte tasarlayalım.
+                                    </p>
+                                    <div className="space-y-6">
+                                        <div className="flex items-center gap-4">
+                                            <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                                                <Icons.Phone />
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-emerald-200 uppercase">Hemen Arayın</p>
+                                                <p className="font-bold text-xl">+90 555 987 65 43</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div className="md:w-7/12 p-12 bg-white">
+                                <h3 className="font-heading text-2xl font-bold text-dark mb-6">İletişim Formu</h3>
+                                <form className="space-y-4">
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <input type="text" placeholder="Adınız" className="w-full bg-slate-50 border border-gray-200 rounded-xl p-4 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" />
+                                        <input type="text" placeholder="Telefon" className="w-full bg-slate-50 border border-gray-200 rounded-xl p-4 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" />
+                                    </div>
+                                    <select className="w-full bg-slate-50 border border-gray-200 rounded-xl p-4 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all text-gray-500">
+                                        <option>Hizmet Seçiniz</option>
+                                        <option>Komple Tadilat</option>
+                                        <option>İç Mimarlık</option>
+                                        <option>Özel Mobilya</option>
+                                    </select>
+                                    <textarea rows="3" placeholder="Projenizden bahsedin..." className="w-full bg-slate-50 border border-gray-200 rounded-xl p-4 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"></textarea>
+                                    <button type="button" className="w-full bg-dark text-white font-bold py-4 rounded-xl hover:bg-accent transition-colors shadow-lg transform hover:-translate-y-1">
+                                        GÖNDER
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Footer = () => (
+            <footer className="bg-dark text-slate-400 py-12 border-t border-slate-800">
+                <div className="container mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+                    <div className="flex items-center gap-3">
+                        <Icons.Logo />
+                        <span className="font-heading font-bold text-2xl text-white">VELARİS</span>
+                    </div>
+                    <div className="text-sm">
+                        © 2026 Velaris Yapı & Dizayn. Global.
+                    </div>
+                </div>
+            </footer>
+        );
+
+        const App = () => {
+            return (
+                <div>
+                    <Navbar />
+                    <Hero />
+                    <Services />
+                    <Process />
+                    <Portfolio />
+                    <Contact />
+                    <Footer />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
